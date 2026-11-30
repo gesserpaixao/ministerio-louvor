@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark-oled">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LouvorFlow — Gestão do Ministério de Louvor</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- TELA DE LOGIN -->
+  <section id="login-screen" class="login-wrapper">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="logo-badge">🎵</div>
+        <h1>LouvorFlow</h1>
+        <p>Escalas, Repertório e Cifras por Função</p>
+      </div>
+
+      <form id="login-form" class="login-form">
+        <div class="form-group">
+          <label for="login-email">E-mail</label>
+          <input type="email" id="login-email" placeholder="seu@email.com" required />
+        </div>
+        <div class="form-group">
+          <label for="login-password">Senha</label>
+          <input type="password" id="login-password" placeholder="••••••" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Entrar</button>
+      </form>
+
+      <div class="quick-login-box">
+        <span class="divider-text">Acesso rápido para teste (1 clique)</span>
+        <div id="quick-login-buttons" class="quick-buttons-grid"></div>
+      </div>
+
+      <div class="login-theme-row">
+        <label for="login-theme-select">Tema visual:</label>
+        <select id="login-theme-select" class="theme-selector"></select>
+      </div>
+    </div>
+  </section>
+
+  <!-- APLICAÇÃO PRINCIPAL -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="brand-logo">🎵 LouvorFlow</span>
+        <span id="role-badge" class="badge badge-role"></span>
+      </div>
+
+      <div class="topbar-right">
+        <div class="theme-control">
+          <label for="theme-select" class="sr-only">Tema</label>
+          <select id="theme-select" class="theme-selector" title="Trocar tema visual"></select>
+        </div>
+
+        <div class="user-pill">
+          <span id="current-user-name"></span>
+          <small id="current-user-func"></small>
+        </div>
+
+        <button id="btn-logout" class="btn btn-ghost btn-sm" title="Sair">Sair</button>
+      </div>
+    </header>
+
+    <!-- NAVEGAÇÃO -->
+    <nav class="main-nav" id="main-nav">
+      <button class="nav-tab active" data-tab="tab-culto">📅 Próximo Culto & Escala</button>
+      <button class="nav-tab" data-tab="tab-repertorio">🎼 Setlist & Cifras</button>
+      <button class="nav-tab" data-tab="tab-historico">📜 Músicas Já Cantadas</button>
+      <button class="nav-tab" data-tab="tab-admin" id="nav-admin-tab">⚙️ Administração</button>
+    </nav>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="container">
+      <!-- ABA 1: PRÓXIMO CULTO & ESCALA -->
+      <section id="tab-culto" class="tab-panel active">
+        <div class="culto-selector-bar card">
+          <div>
+            <label for="culto-select" class="label-sm">Selecione o Programa / Culto:</label>
+            <select id="culto-select" class="select-lg"></select>
+          </div>
+          <div id="culto-meta-badges" class="meta-badges"></div>
+        </div>
+
+        <!-- CONTROLES DE ENSAIO & AVISOS -->
+        <div class="card rehearsal-card">
+          <div class="card-header-flex">
+            <h3>⏱️ Cronograma de Ensaio & Avisos do Ministro</h3>
+            <button id="btn-edit-rehearsal" class="btn btn-outline btn-sm hidden">Editar Ensaio</button>
+          </div>
+          <div id="rehearsal-info" class="rehearsal-grid"></div>
+          <div id="rehearsal-edit-form" class="rehearsal-edit-box hidden">
+            <div class="form-row-3">
+              <div class="form-group">
+                <label>Passagem de Som</label>
+                <input type="text" id="edit-soundcheck" placeholder="Ex: 16:30" />
+              </div>
+              <div class="form-group">
+                <label>Ensaio Geral</label>
+                <input type="text" id="edit-rehearsal-time" placeholder="Ex: 17:15" />
+              </div>
+              <div class="form-group">
+                <label>Início do Culto</label>
+                <input type="text" id="edit-service-time" placeholder="Ex: 19:00" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Aviso / Direcionamento para a Equipe</label>
+              <input type="text" id="edit-notice" placeholder="Ex: Chegar 15 min antes para alinhar vocais..." />
+            </div>
+            <div class="btn-group">
+              <button id="btn-save-rehearsal" class="btn btn-primary btn-sm">Salvar Informações</button>
+              <button id="btn-cancel-rehearsal" class="btn btn-ghost btn-sm">Cancelar</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MINHAS CONVOCAÇÕES (PARA O USUÁRIO LOGADO) -->
+        <div id="my-invites-box" class="card highlight-card hidden">
+          <h3>🙋 Sua Participação neste Culto</h3>
+          <p class="muted-text">O ministro liberou as funções abaixo para você escolher participar:</p>
+          <div id="my-invites-list" class="invites-grid"></div>
+        </div>
+
+        <!-- PAINEL DE ESCALA POR FUNÇÃO -->
+        <div class="card">
+          <div class="card-header-flex">
+            <div>
+              <h3>👥 Escala da Equipe por Função</h3>
+              <p class="muted-text" id="scale-subtitle">
+                O ministro pré-seleciona os possíveis integrantes; cada um confirma sua participação.
+              </p>
+            </div>
+          </div>
+          <div id="scale-roles-grid" class="roles-grid"></div>
+        </div>
+      </section>
+
+      <!-- ABA 2: SETLIST & CIFRAS POR FUNÇÃO -->
+      <section id="tab-repertorio" class="tab-panel">
+        <div class="card">
+          <div class="card-header-flex">
+            <div>
+              <h3>🎶 Ordem das Músicas do Culto</h3>
+              <p class="muted-text" id="setlist-summary"></p>
+            </div>
+            <div id="ministro-add-song-box" class="add-song-controls hidden">
+              <select id="select-song-to-add"></select>
+              <button id="btn-add-song-setlist" class="btn btn-primary btn-sm">+ Adicionar</button>
+            </div>
+          </div>
+
+          <div id="setlist-container" class="setlist-list"></div>
+        </div>
+
+        <!-- VISUALIZADOR DE LETRA / CIFRA POR MÚSICO -->
+        <div id="song-viewer-card" class="card viewer-card hidden">
+          <div class="viewer-sticky-header">
+            <div class="viewer-title-row">
+              <div>
+                <span id="viewer-order-badge" class="badge"></span>
+                <h2 id="viewer-song-title"></h2>
+                <small id="viewer-song-meta" class="muted-text"></small>
+              </div>
+              <div class="viewer-nav-btns">
+                <button id="btn-prev-song" class="btn btn-outline btn-sm">⬅ Anterior</button>
+                <button id="btn-next-song" class="btn btn-outline btn-sm">Próxima ➡</button>
+                <button id="btn-close-viewer" class="btn btn-ghost btn-sm">✕</button>
+              </div>
+            </div>
+
+            <!-- ABAS DE FUNÇÃO (VIOLÃO, BAIXO, BACK, BATERIA/TECLADO) -->
+            <div class="role-tabs-bar" id="viewer-role-tabs"></div>
+
+            <!-- BARRA DE FERRAMENTAS DE PALCO / ENSAIO -->
+            <div class="stage-toolbar">
+              <div class="tool-group" id="transpose-controls">
+                <span>Tom: <strong id="current-key-display">G</strong></span>
+                <button id="btn-transpose-down" class="btn btn-outline btn-xs" title="Baixar meio tom">-1/2</button>
+                <button id="btn-transpose-up" class="btn btn-outline btn-xs" title="Subir meio tom">+1/2</button>
+                <button id="btn-transpose-reset" class="btn btn-ghost btn-xs" title="Tom original">Original</button>
+              </div>
+
+              <div class="tool-group">
+                <span>Fonte:</span>
+                <button id="btn-font-down" class="btn btn-outline btn-xs">A-</button>
+                <button id="btn-font-up" class="btn btn-outline btn-xs">A+</button>
+              </div>
+
+              <!-- ROLAGEM AUTOMÁTICA OPCIONAL -->
+              <div class="tool-group autoscroll-box">
+                <button id="btn-toggle-autoscroll" class="btn btn-outline btn-xs">
+                  ▶ Rolagem Auto: OFF
+                </button>
+                <label for="autoscroll-speed" class="label-xs">Vel:</label>
+                <input type="range" id="autoscroll-speed" min="1" max="5" value="2" title="Velocidade da rolagem automática" />
+              </div>
+
+              <div class="tool-group">
+                <label class="checkbox-pill">
+                  <input type="checkbox" id="chk-studied-song" />
+                  <span>✅ Já estudei esta música</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- CONTEÚDO DA CIFRA / LETRA -->
+          <div id="viewer-content-area" class="chord-sheet-area"></div>
+        </div>
+      </section>
+
+      <!-- ABA 3: MÚSICAS JÁ CANTADAS (HISTÓRICO) -->
+      <section id="tab-historico" class="tab-panel">
+        <div class="card">
+          <div class="card-header-flex">
+            <div>
+              <h3>📜 Histórico de Músicas Já Cantadas</h3>
+              <p class="muted-text">Consulte quando cada música foi ministrada pela última vez para equilibrar o repertório.</p>
+            </div>
+            <input type="search" id="search-history" class="search-input" placeholder="Buscar música ou tom..." />
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Música</th>
+                  <th>Tom Padrão</th>
+                  <th>Última Vez Cantada</th>
+                  <th>Ministro</th>
+                  <th>Vezes no Ano</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="history-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA 4: ADMINISTRAÇÃO (APENAS ADMIN E MINISTRO) -->
+      <section id="tab-admin" class="tab-panel">
+        <div class="admin-grid">
+          <div class="card">
+            <h3>👤 Integrantes & Permissões</h3>
+            <p class="muted-text">Gerencie quem é Administrador, Ministro ou Músico e suas funções.</p>
+
+            <form id="form-new-user" class="mini-form hidden">
+              <div class="form-row-2">
+                <input type="text" id="new-user-name" placeholder="Nome completo" required />
+                <input type="email" id="new-user-email" placeholder="E-mail" required />
+              </div>
+              <div class="form-row-2">
+                <select id="new-user-role">
+                  <option value="musico">Perfil: Músico / Integrante</option>
+                  <option value="ministro">Perfil: Ministro de Louvor</option>
+                  <option value="admin">Perfil: Administrador</option>
+                </select>
+                <input type="text" id="new-user-funcs" placeholder="Funções (ex: Violão, Back Vocal)" required />
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm">+ Cadastrar Integrante</button>
+            </form>
+
+            <div id="admin-users-list" class="users-admin-list"></div>
+          </div>
+
+          <div class="card">
+            <h3>🔄 Controle de Dados do Protótipo</h3>
+            <p class="muted-text">
+              As alterações ficam salvas no navegador (localStorage). Você pode restaurar os dados originais de demonstração a qualquer momento.
+            </p>
+            <button id="btn-reset-demo" class="btn btn-outline">Restaurar Dados de Demonstração</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL DE PRÉ-SELEÇÃO DE INTEGRANTES (MINISTRO) -->
+  <div id="modal-preselect" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-preselect-title">Liberar Integrantes</h3>
+        <button id="btn-close-modal" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+      <p class="muted-text">
+        Marque os possíveis integrantes que terão acesso para aceitar esta vaga. O sistema mostra há quanto tempo cada um não participa:
+      </p>
+      <div id="modal-candidates-list" class="candidates-list"></div>
+      <div class="modal-footer">
+        <button id="btn-save-preselect" class="btn btn-primary">Salvar Liberação</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
