@@ -16,17 +16,16 @@
         <p>Escalas, Repertório e Cifras por Função</p>
       </div>
 
-      <form id="login-form" class="login-form" novalidate>
+      <form id="login-form" class="login-form">
         <div class="form-group">
           <label for="login-email">E-mail</label>
-          <input type="email" id="login-email" placeholder="admin@igreja.com" autocomplete="email" required />
+          <input type="email" id="login-email" placeholder="seu@email.com" required />
         </div>
         <div class="form-group">
           <label for="login-password">Senha</label>
-          <input type="password" id="login-password" placeholder="123" autocomplete="current-password" required />
+          <input type="password" id="login-password" placeholder="••••••" required />
         </div>
         <button type="submit" class="btn btn-primary btn-block">Entrar</button>
-        <p id="login-error" class="login-error-msg hidden" role="alert"></p>
       </form>
 
       <div class="quick-login-box">
@@ -61,16 +60,16 @@
           <small id="current-user-func"></small>
         </div>
 
-        <button id="btn-logout" type="button" class="btn btn-ghost btn-sm" title="Sair">Sair</button>
+        <button id="btn-logout" class="btn btn-ghost btn-sm" title="Sair">Sair</button>
       </div>
     </header>
 
     <!-- NAVEGAÇÃO -->
     <nav class="main-nav" id="main-nav">
-      <button type="button" class="nav-tab active" data-tab="tab-culto">📅 Próximo Culto &amp; Escala</button>
-      <button type="button" class="nav-tab" data-tab="tab-repertorio">🎼 Setlist &amp; Cifras</button>
-      <button type="button" class="nav-tab" data-tab="tab-historico">📜 Músicas Já Cantadas</button>
-      <button type="button" class="nav-tab" data-tab="tab-admin" id="nav-admin-tab">⚙️ Administração</button>
+      <button class="nav-tab active" data-tab="tab-culto">📅 Próximo Culto & Escala</button>
+      <button class="nav-tab" data-tab="tab-repertorio">🎼 Setlist & Cifras</button>
+      <button class="nav-tab" data-tab="tab-historico">📜 Músicas Já Cantadas</button>
+      <button class="nav-tab" data-tab="tab-admin" id="nav-admin-tab">⚙️ Administração</button>
     </nav>
 
     <!-- CONTEÚDO PRINCIPAL -->
@@ -88,32 +87,32 @@
         <!-- CONTROLES DE ENSAIO & AVISOS -->
         <div class="card rehearsal-card">
           <div class="card-header-flex">
-            <h3>⏱️ Cronograma de Ensaio &amp; Avisos do Ministro</h3>
-            <button id="btn-edit-rehearsal" type="button" class="btn btn-outline btn-sm hidden">Editar Ensaio</button>
+            <h3>⏱️ Cronograma de Ensaio & Avisos do Ministro</h3>
+            <button id="btn-edit-rehearsal" class="btn btn-outline btn-sm hidden">Editar Ensaio</button>
           </div>
           <div id="rehearsal-info" class="rehearsal-grid"></div>
           <div id="rehearsal-edit-form" class="rehearsal-edit-box hidden">
             <div class="form-row-3">
               <div class="form-group">
-                <label for="edit-soundcheck">Passagem de Som</label>
+                <label>Passagem de Som</label>
                 <input type="text" id="edit-soundcheck" placeholder="Ex: 16:30" />
               </div>
               <div class="form-group">
-                <label for="edit-rehearsal-time">Ensaio Geral</label>
+                <label>Ensaio Geral</label>
                 <input type="text" id="edit-rehearsal-time" placeholder="Ex: 17:15" />
               </div>
               <div class="form-group">
-                <label for="edit-service-time">Início do Culto</label>
+                <label>Início do Culto</label>
                 <input type="text" id="edit-service-time" placeholder="Ex: 19:00" />
               </div>
             </div>
             <div class="form-group">
-              <label for="edit-notice">Aviso / Direcionamento para a Equipe</label>
+              <label>Aviso / Direcionamento para a Equipe</label>
               <input type="text" id="edit-notice" placeholder="Ex: Chegar 15 min antes para alinhar vocais..." />
             </div>
             <div class="btn-group">
-              <button id="btn-save-rehearsal" type="button" class="btn btn-primary btn-sm">Salvar Informações</button>
-              <button id="btn-cancel-rehearsal" type="button" class="btn btn-ghost btn-sm">Cancelar</button>
+              <button id="btn-save-rehearsal" class="btn btn-primary btn-sm">Salvar Informações</button>
+              <button id="btn-cancel-rehearsal" class="btn btn-ghost btn-sm">Cancelar</button>
             </div>
           </div>
         </div>
@@ -149,7 +148,7 @@
             </div>
             <div id="ministro-add-song-box" class="add-song-controls hidden">
               <select id="select-song-to-add"></select>
-              <button id="btn-add-song-setlist" type="button" class="btn btn-primary btn-sm">+ Adicionar</button>
+              <button id="btn-add-song-setlist" class="btn btn-primary btn-sm">+ Adicionar</button>
             </div>
           </div>
 
@@ -166,9 +165,9 @@
                 <small id="viewer-song-meta" class="muted-text"></small>
               </div>
               <div class="viewer-nav-btns">
-                <button id="btn-prev-song" type="button" class="btn btn-outline btn-sm">⬅ Anterior</button>
-                <button id="btn-next-song" type="button" class="btn btn-outline btn-sm">Próxima ➡</button>
-                <button id="btn-close-viewer" type="button" class="btn btn-ghost btn-sm">✕</button>
+                <button id="btn-prev-song" class="btn btn-outline btn-sm">⬅ Anterior</button>
+                <button id="btn-next-song" class="btn btn-outline btn-sm">Próxima ➡</button>
+                <button id="btn-close-viewer" class="btn btn-ghost btn-sm">✕</button>
               </div>
             </div>
 
@@ -179,20 +178,20 @@
             <div class="stage-toolbar">
               <div class="tool-group" id="transpose-controls">
                 <span>Tom: <strong id="current-key-display">G</strong></span>
-                <button id="btn-transpose-down" type="button" class="btn btn-outline btn-xs" title="Baixar meio tom">-1/2</button>
-                <button id="btn-transpose-up" type="button" class="btn btn-outline btn-xs" title="Subir meio tom">+1/2</button>
-                <button id="btn-transpose-reset" type="button" class="btn btn-ghost btn-xs" title="Tom original">Original</button>
+                <button id="btn-transpose-down" class="btn btn-outline btn-xs" title="Baixar meio tom">-1/2</button>
+                <button id="btn-transpose-up" class="btn btn-outline btn-xs" title="Subir meio tom">+1/2</button>
+                <button id="btn-transpose-reset" class="btn btn-ghost btn-xs" title="Tom original">Original</button>
               </div>
 
               <div class="tool-group">
                 <span>Fonte:</span>
-                <button id="btn-font-down" type="button" class="btn btn-outline btn-xs">A-</button>
-                <button id="btn-font-up" type="button" class="btn btn-outline btn-xs">A+</button>
+                <button id="btn-font-down" class="btn btn-outline btn-xs">A-</button>
+                <button id="btn-font-up" class="btn btn-outline btn-xs">A+</button>
               </div>
 
               <!-- ROLAGEM AUTOMÁTICA OPCIONAL -->
               <div class="tool-group autoscroll-box">
-                <button id="btn-toggle-autoscroll" type="button" class="btn btn-outline btn-xs">
+                <button id="btn-toggle-autoscroll" class="btn btn-outline btn-xs">
                   ▶ Rolagem Auto: OFF
                 </button>
                 <label for="autoscroll-speed" class="label-xs">Vel:</label>
@@ -246,7 +245,7 @@
       <section id="tab-admin" class="tab-panel">
         <div class="admin-grid">
           <div class="card">
-            <h3>👤 Integrantes &amp; Permissões</h3>
+            <h3>👤 Integrantes & Permissões</h3>
             <p class="muted-text">Gerencie quem é Administrador, Ministro ou Músico e suas funções.</p>
 
             <form id="form-new-user" class="mini-form hidden">
@@ -273,7 +272,7 @@
             <p class="muted-text">
               As alterações ficam salvas no navegador (localStorage). Você pode restaurar os dados originais de demonstração a qualquer momento.
             </p>
-            <button id="btn-reset-demo" type="button" class="btn btn-outline">Restaurar Dados de Demonstração</button>
+            <button id="btn-reset-demo" class="btn btn-outline">Restaurar Dados de Demonstração</button>
           </div>
         </div>
       </section>
@@ -285,19 +284,18 @@
     <div class="modal-box">
       <div class="modal-header">
         <h3 id="modal-preselect-title">Liberar Integrantes</h3>
-        <button id="btn-close-modal" type="button" class="btn btn-ghost btn-sm">✕</button>
+        <button id="btn-close-modal" class="btn btn-ghost btn-sm">✕</button>
       </div>
       <p class="muted-text">
         Marque os possíveis integrantes que terão acesso para aceitar esta vaga. O sistema mostra há quanto tempo cada um não participa:
       </p>
       <div id="modal-candidates-list" class="candidates-list"></div>
       <div class="modal-footer">
-        <button id="btn-save-preselect" type="button" class="btn btn-primary">Salvar Liberação</button>
+        <button id="btn-save-preselect" class="btn btn-primary">Salvar Liberação</button>
       </div>
     </div>
   </div>
 
-  <script src="auth-session.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
