@@ -283,6 +283,17 @@ select:focus {
   width: 100%;
 }
 
+.login-error-msg {
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--danger);
+  background-color: var(--bg-surface-alt);
+  border: 1px solid var(--danger);
+}
+
 .quick-login-box {
   margin-top: 1.5rem;
   padding-top: 1.25rem;

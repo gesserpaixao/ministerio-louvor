@@ -1,0 +1,92 @@
+{
+  "users": [
+    {
+      "id": "u1",
+      "name": "Pr. Lucas Almeida",
+      "email": "admin@igreja.com",
+      "password": "123",
+      "role": "admin",
+      "active": true,
+      "functions": [
+        "Ministro / Vocal",
+        "Violão"
+      ],
+      "daysSinceLastService": 14
+    },
+    {
+      "id": "u2",
+      "name": "Mariana Costa",
+      "email": "mariana@igreja.com",
+      "password": "123",
+      "role": "ministro",
+      "active": true,
+      "functions": [
+        "Ministro / Vocal",
+        "Teclado"
+      ],
+      "daysSinceLastService": 7
+    },
+    {
+      "id": "u3",
+      "name": "Gabriel Santos",
+      "email": "gabriel@igreja.com",
+      "password": "123",
+      "role": "musico",
+      "active": true,
+      "functions": [
+        "Violão",
+        "Guitarra"
+      ],
+      "daysSinceLastService": 21
+    },
+    {
+      "id": "u4",
+      "name": "Rafael Mendes",
+      "email": "rafael@igreja.com",
+      "password": "123",
+      "role": "musico",
+      "active": true,
+      "functions": [
+        "Baixo"
+      ],
+      "daysSinceLastService": 28
+    },
+    {
+      "id": "u5",
+      "name": "Camila Rocha",
+      "email": "camila@igreja.com",
+      "password": "123",
+      "role": "musico",
+      "active": true,
+      "functions": [
+        "Back Vocal"
+      ],
+      "daysSinceLastService": 14
+    },
+    {
+      "id": "u6",
+      "name": "Thiago Oliveira",
+      "email": "thiago@igreja.com",
+      "password": "123",
+      "role": "musico",
+      "active": true,
+      "functions": [
+        "Bateria"
+      ],
+      "daysSinceLastService": 35
+    },
+    {
+      "id": "u7",
+      "name": "Ana Beatriz",
+      "email": "ana@igreja.com",
+      "password": "123",
+      "role": "musico",
+      "active": true,
+      "functions": [
+        "Back Vocal",
+        "Teclado"
+      ],
+      "daysSinceLastService": 7
+    }
+  ]
+}
