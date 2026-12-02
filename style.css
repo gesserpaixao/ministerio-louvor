@@ -18,7 +18,6 @@
   --info: #38bdf8;
 }
 
-/* Escuro 2: Grafite Estúdio */
 [data-theme="dark-slate"] {
   --bg-app: #181a1f;
   --bg-surface: #21252b;
@@ -35,7 +34,6 @@
   --info: #56b6c2;
 }
 
-/* Escuro 3: Noite Profunda (Midnight) */
 [data-theme="dark-midnight"] {
   --bg-app: #090d16;
   --bg-surface: #101726;
@@ -52,7 +50,6 @@
   --info: #60a5fa;
 }
 
-/* Escuro 4: Carbono Alto Contraste */
 [data-theme="dark-contrast"] {
   --bg-app: #000000;
   --bg-surface: #0d0d0d;
@@ -69,7 +66,6 @@
   --info: #38bdf8;
 }
 
-/* Tema Claro */
 [data-theme="light"] {
   --bg-app: #f3f4f6;
   --bg-surface: #ffffff;
@@ -86,7 +82,6 @@
   --info: #0284c7;
 }
 
-/* Tema Verde Oliva */
 [data-theme="olive"] {
   --bg-app: #1b211a;
   --bg-surface: #242c22;
@@ -103,7 +98,6 @@
   --info: #81b29a;
 }
 
-/* Tema Azul */
 [data-theme="blue"] {
   --bg-app: #0c2340;
   --bg-surface: #13315c;
@@ -283,6 +277,17 @@ select:focus {
   width: 100%;
 }
 
+.login-error-msg {
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--danger);
+  background-color: var(--bg-surface-alt);
+  border: 1px solid var(--danger);
+}
+
 .quick-login-box {
   margin-top: 1.5rem;
   padding-top: 1.25rem;
@@ -336,8 +341,13 @@ select:focus {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.75rem;
   font-size: 0.85rem;
   color: var(--text-muted);
+}
+
+.login-theme-row select {
+  min-width: 190px;
 }
 
 /* ==========================================================================
@@ -677,7 +687,6 @@ select:focus {
   flex-wrap: wrap;
 }
 
-/* VIEWER DE CIFRA E PALCO */
 .viewer-card {
   border: 2px solid var(--accent);
 }
@@ -920,4 +929,20 @@ select:focus {
   .quick-buttons-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.one-click-box {
+  margin-top: 1rem;
+}
+
+.btn-one-click {
+  background-color: var(--success);
+  color: #06130c;
+  padding: 0.7rem 1rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.btn-one-click:hover {
+  filter: brightness(1.06);
 }

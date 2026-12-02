@@ -1,5 +1,5 @@
 /* ==========================================================================
-   1. CONFIGURAÇÕES DE TEMAS & DADOS INICIAIS (ESTRUTURA PRONTA PARA REACT)
+   1. CONFIGURAÇÕES DE TEMAS & DADOS INICIAIS (AUTOCONTIDO + SUPORTE A users.json)
    ========================================================================== */
 const THEMES = [
   { id: "dark-oled", label: "🌑 Escuro 1: Palco OLED" },
@@ -21,6 +21,10 @@ const ROLES_LIST = [
   "Teclado",
 ];
 
+const USERS_JSON_URL = "./users.json";
+const STORAGE_KEY = "louvorflow_v3_state";
+const SESSION_STORAGE_KEY = "louvorflow_session_v3";
+
 const INITIAL_DATA = {
   theme: "dark-oled",
   currentUserId: null,
@@ -31,6 +35,7 @@ const INITIAL_DATA = {
       email: "admin@igreja.com",
       password: "123",
       role: "admin",
+      active: true,
       functions: ["Ministro / Vocal", "Violão"],
       daysSinceLastService: 14,
     },
@@ -40,6 +45,7 @@ const INITIAL_DATA = {
       email: "mariana@igreja.com",
       password: "123",
       role: "ministro",
+      active: true,
       functions: ["Ministro / Vocal", "Teclado"],
       daysSinceLastService: 7,
     },
@@ -49,6 +55,7 @@ const INITIAL_DATA = {
       email: "gabriel@igreja.com",
       password: "123",
       role: "musico",
+      active: true,
       functions: ["Violão", "Guitarra"],
       daysSinceLastService: 21,
     },
@@ -58,6 +65,7 @@ const INITIAL_DATA = {
       email: "rafael@igreja.com",
       password: "123",
       role: "musico",
+      active: true,
       functions: ["Baixo"],
       daysSinceLastService: 28,
     },
@@ -67,6 +75,7 @@ const INITIAL_DATA = {
       email: "camila@igreja.com",
       password: "123",
       role: "musico",
+      active: true,
       functions: ["Back Vocal"],
       daysSinceLastService: 14,
     },
@@ -76,6 +85,7 @@ const INITIAL_DATA = {
       email: "thiago@igreja.com",
       password: "123",
       role: "musico",
+      active: true,
       functions: ["Bateria"],
       daysSinceLastService: 35,
     },
@@ -85,6 +95,7 @@ const INITIAL_DATA = {
       email: "ana@igreja.com",
       password: "123",
       role: "musico",
+      active: true,
       functions: ["Back Vocal", "Teclado"],
       daysSinceLastService: 7,
     },
@@ -376,11 +387,9 @@ Céus e terra cantam: Santo!`,
 };
 
 /* ==========================================================================
-   2. ESTADO GLOBAL & PERSISTÊNCIA (LOCALSTORAGE)
+   2. ESTADO GLOBAL, SESSÃO E BANCO users.json
    ========================================================================== */
-const STORAGE_KEY = "louvorflow_v1_state";
 let state = loadState();
-
 let activeCultoId = state.cultos[0]?.id || "c1";
 let activeSongId = null;
 let activeRoleTab = "violao";
@@ -389,30 +398,131 @@ let chordFontSize = 15;
 let autoScrollTimer = null;
 let modalTargetRole = null;
 
+function cloneInitial() {
+  return JSON.parse(JSON.stringify(INITIAL_DATA));
+}
+
 function loadState() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) return JSON.parse(saved);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed && Array.isArray(parsed.cultos) && Array.isArray(parsed.songs)) {
+        const base = cloneInitial();
+        return {
+          ...base,
+          ...parsed,
+          users: Array.isArray(parsed.users) && parsed.users.length > 0 ? parsed.users : base.users,
+          songs: parsed.songs.length > 0 ? parsed.songs : base.songs,
+          cultos: parsed.cultos.length > 0 ? parsed.cultos : base.cultos,
+          studiedSongsByUser: parsed.studiedSongsByUser || base.studiedSongsByUser,
+        };
+      }
+    }
   } catch (e) {
     console.warn("Erro ao carregar estado:", e);
   }
-  return structuredClone(INITIAL_DATA);
+  return cloneInitial();
 }
 
 function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    console.warn("Erro ao salvar estado:", e);
+  }
+}
+
+async function loadUsersDatabase() {
+  try {
+    const res = await fetch(USERS_JSON_URL, { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      const fileUsers = Array.isArray(data.users) ? data.users : [];
+      if (fileUsers.length > 0) {
+        const savedUsers = Array.isArray(state.users) ? state.users : [];
+        const extraUsers = savedUsers.filter(
+          (su) =>
+            !fileUsers.some(
+              (fu) =>
+                fu.id === su.id ||
+                String(fu.email || "").toLowerCase() === String(su.email || "").toLowerCase()
+            )
+        );
+        state.users = [...fileUsers, ...extraUsers];
+        saveState();
+      }
+    }
+  } catch (_) {
+    // Em file:// ou offline, mantém INITIAL_DATA.users / localStorage
+  }
+}
+
+function createSession(user) {
+  const session = {
+    userId: user.id,
+    email: user.email,
+    role: user.role,
+    loggedAt: new Date().toISOString(),
+    expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
+  };
+  localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+  state.currentUserId = user.id;
+  saveState();
+}
+
+function clearSession() {
+  localStorage.removeItem(SESSION_STORAGE_KEY);
+  state.currentUserId = null;
+  saveState();
+}
+
+function validateSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) {
+      state.currentUserId = null;
+      return null;
+    }
+    const session = JSON.parse(raw);
+    if (!session || !session.userId || Date.now() > Number(session.expiresAt)) {
+      clearSession();
+      return null;
+    }
+    const validUser = (state.users || []).find(
+      (u) => u.id === session.userId && u.active !== false
+    );
+    if (!validUser) {
+      clearSession();
+      return null;
+    }
+    state.currentUserId = validUser.id;
+    return validUser;
+  } catch (_) {
+    clearSession();
+    return null;
+  }
 }
 
 function getCurrentUser() {
-  return state.users.find((u) => u.id === state.currentUserId) || null;
+  if (!state.currentUserId) return null;
+  return (state.users || []).find((u) => u.id === state.currentUserId && u.active !== false) || null;
 }
 
 function getActiveCulto() {
-  return state.cultos.find((c) => c.id === activeCultoId) || state.cultos[0];
+  return (state.cultos || []).find((c) => c.id === activeCultoId) || state.cultos[0];
 }
 
 function canManageMinistry(user) {
-  return user && (user.role === "admin" || user.role === "ministro");
+  return Boolean(user && (user.role === "admin" || user.role === "ministro"));
+}
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 /* ==========================================================================
@@ -431,39 +541,41 @@ function transposeNote(note, steps) {
 
 function transposeChordText(text, steps) {
   if (!steps) return text;
-  return text.replace(/([A-G](?:#|b)?)(m|maj|min|sus|dim|aug|add)?(\d*)(\/[A-G](?:#|b)?)?/g, (match, root, qual = "", num = "", bass = "") => {
-    const newRoot = transposeNote(root, steps);
-    let newBass = "";
-    if (bass) {
-      const bassNote = bass.slice(1);
-      newBass = "/" + transposeNote(bassNote, steps);
+  return text.replace(
+    /\b([A-G](?:#|b)?)(m|maj|min|sus|dim|aug|add)?(\d*)(\/[A-G](?:#|b)?)?\b/g,
+    (match, root, qual = "", num = "", bass = "") => {
+      const newRoot = transposeNote(root, steps);
+      let newBass = "";
+      if (bass) {
+        const bassNote = bass.slice(1);
+        newBass = "/" + transposeNote(bassNote, steps);
+      }
+      return `${newRoot}${qual}${num}${newBass}`;
     }
-    return `${newRoot}${qual}${num}${newBass}`;
-  });
+  );
 }
 
 /* ==========================================================================
    4. GERENCIAMENTO DE TEMAS
    ========================================================================== */
 function applyTheme(themeId) {
-  document.documentElement.setAttribute("data-theme", themeId);
-  state.theme = themeId;
+  const valid = THEMES.some((t) => t.id === themeId) ? themeId : "dark-oled";
+  document.documentElement.setAttribute("data-theme", valid);
+  state.theme = valid;
   saveState();
 
-  const selectors = document.querySelectorAll(".theme-selector");
-  selectors.forEach((sel) => {
-    sel.value = themeId;
+  document.querySelectorAll(".theme-selector").forEach((sel) => {
+    sel.value = valid;
   });
 }
 
 function initThemeSelectors() {
-  const selectors = document.querySelectorAll(".theme-selector");
-  selectors.forEach((sel) => {
+  document.querySelectorAll(".theme-selector").forEach((sel) => {
     sel.innerHTML = THEMES.map((t) => `<option value="${t.id}">${t.label}</option>`).join("");
-    sel.value = state.theme;
+    sel.value = state.theme || "dark-oled";
     sel.addEventListener("change", (e) => applyTheme(e.target.value));
   });
-  applyTheme(state.theme);
+  applyTheme(state.theme || "dark-oled");
 }
 
 /* ==========================================================================
@@ -471,13 +583,15 @@ function initThemeSelectors() {
    ========================================================================== */
 function renderQuickLogin() {
   const container = document.getElementById("quick-login-buttons");
+  if (!container) return;
+
   const sampleUsers = [
     state.users.find((u) => u.role === "admin"),
     state.users.find((u) => u.role === "ministro"),
-    state.users.find((u) => u.functions.includes("Violão") && u.role === "musico"),
-    state.users.find((u) => u.functions.includes("Back Vocal") && u.role === "musico"),
-    state.users.find((u) => u.functions.includes("Baixo") && u.role === "musico"),
-    state.users.find((u) => u.functions.includes("Bateria") && u.role === "musico"),
+    state.users.find((u) => (u.functions || []).includes("Violão") && u.role === "musico"),
+    state.users.find((u) => (u.functions || []).includes("Back Vocal") && u.role === "musico"),
+    state.users.find((u) => (u.functions || []).includes("Baixo") && u.role === "musico"),
+    state.users.find((u) => (u.functions || []).includes("Bateria") && u.role === "musico"),
   ].filter(Boolean);
 
   const roleNames = {
@@ -489,9 +603,9 @@ function renderQuickLogin() {
   container.innerHTML = sampleUsers
     .map(
       (u) => `
-      <button type="button" class="quick-user-btn" data-uid="${u.id}">
-        <strong>${u.name}</strong>
-        <span>${roleNames[u.role]} • ${u.functions[0]}</span>
+      <button type="button" class="quick-user-btn" data-uid="${escapeHtml(u.id)}">
+        <strong>${escapeHtml(u.name)}</strong>
+        <span>${escapeHtml(roleNames[u.role] || u.role)} • ${escapeHtml((u.functions && u.functions[0]) || "")}</span>
       </button>
     `
     )
@@ -503,23 +617,58 @@ function renderQuickLogin() {
 }
 
 function loginAs(userId) {
-  state.currentUserId = userId;
-  saveState();
+  const user = (state.users || []).find((u) => u.id === userId && u.active !== false);
+  if (!user) return;
+  const loginError = document.getElementById("login-error");
+  if (loginError) loginError.classList.add("hidden");
+  createSession(user);
   stopAutoScroll();
   renderApp();
 }
 
 function logout() {
-  state.currentUserId = null;
-  saveState();
+  clearSession();
   stopAutoScroll();
   renderApp();
+}
+
+function authenticateUser(email, password) {
+  const cleanEmail = String(email || "").trim().toLowerCase();
+  const cleanPass = String(password || "");
+
+  if (!cleanEmail) {
+    return { ok: false, message: "Informe o seu e-mail." };
+  }
+  if (!cleanPass) {
+    return { ok: false, message: "Informe a sua senha." };
+  }
+
+  const user = (state.users || []).find(
+    (u) => String(u.email || "").toLowerCase() === cleanEmail
+  );
+
+  if (!user) {
+    return {
+      ok: false,
+      message: "E-mail não cadastrado. Use admin@igreja.com ou um botão de acesso rápido.",
+    };
+  }
+  if (user.active === false) {
+    return { ok: false, message: "Este usuário está desativado." };
+  }
+  if (String(user.password) !== cleanPass) {
+    return { ok: false, message: "Senha incorreta. Para os usuários de exemplo, use: 123" };
+  }
+
+  createSession(user);
+  return { ok: true, user };
 }
 
 /* ==========================================================================
    6. RENDERIZAÇÃO PRINCIPAL DO APP
    ========================================================================== */
 function renderApp() {
+  validateSession();
   const user = getCurrentUser();
   const loginScreen = document.getElementById("login-screen");
   const appShell = document.getElementById("app-shell");
@@ -539,15 +688,18 @@ function renderApp() {
     ministro: "Ministro de Louvor",
     musico: "Músico / Integrante",
   };
-  document.getElementById("role-badge").textContent = roleLabelMap[user.role];
+  document.getElementById("role-badge").textContent = roleLabelMap[user.role] || user.role;
   document.getElementById("current-user-name").textContent = user.name;
-  document.getElementById("current-user-func").textContent = user.functions.join(", ");
+  document.getElementById("current-user-func").textContent = (user.functions || []).join(", ");
 
   const adminTab = document.getElementById("nav-admin-tab");
   if (user.role === "admin" || user.role === "ministro") {
     adminTab.classList.remove("hidden");
   } else {
     adminTab.classList.add("hidden");
+    if (adminTab.classList.contains("active")) {
+      document.querySelector('.nav-tab[data-tab="tab-culto"]')?.click();
+    }
   }
 
   renderCultoSelector();
@@ -565,7 +717,7 @@ function renderApp() {
 function renderCultoSelector() {
   const select = document.getElementById("culto-select");
   select.innerHTML = state.cultos
-    .map((c) => `<option value="${c.id}">${c.title} (${c.date})</option>`)
+    .map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.title)} (${escapeHtml(c.date)})</option>`)
     .join("");
   select.value = activeCultoId;
 
@@ -577,7 +729,7 @@ function renderCultoSelector() {
   }, 0);
 
   document.getElementById("culto-meta-badges").innerHTML = `
-    <span class="badge">📅 ${culto.date}</span>
+    <span class="badge">📅 ${escapeHtml(culto.date)}</span>
     <span class="badge">🎶 ${totalSongs} músicas (~${totalMin} min)</span>
   `;
 }
@@ -596,18 +748,18 @@ function renderRehearsalCard() {
   document.getElementById("rehearsal-info").innerHTML = `
     <div class="rehearsal-item">
       <span>🎚️ Passagem de Som</span>
-      <strong>${culto.soundcheck}</strong>
+      <strong>${escapeHtml(culto.soundcheck)}</strong>
     </div>
     <div class="rehearsal-item">
       <span>🎼 Ensaio Geral</span>
-      <strong>${culto.rehearsalTime}</strong>
+      <strong>${escapeHtml(culto.rehearsalTime)}</strong>
     </div>
     <div class="rehearsal-item">
       <span>⛪ Início do Culto</span>
-      <strong>${culto.serviceTime}</strong>
+      <strong>${escapeHtml(culto.serviceTime)}</strong>
     </div>
     <div class="rehearsal-notice">
-      <strong>📢 Direcionamento do Ministro:</strong> ${culto.notice || "Sem avisos adicionais."}
+      <strong>📢 Direcionamento do Ministro:</strong> ${escapeHtml(culto.notice || "Sem avisos adicionais.")}
     </div>
   `;
 }
@@ -619,8 +771,8 @@ function renderMyInvites() {
   const list = document.getElementById("my-invites-list");
 
   const myInvites = [];
-  Object.entries(culto.scale).forEach(([roleName, entries]) => {
-    entries.forEach((entry) => {
+  Object.entries(culto.scale || {}).forEach(([roleName, entries]) => {
+    (entries || []).forEach((entry) => {
       if (entry.userId === user.id) {
         myInvites.push({ roleName, ...entry });
       }
@@ -645,14 +797,14 @@ function renderMyInvites() {
       return `
         <div class="invite-card">
           <div style="display:flex;justify-content:space-between;align-items:center;">
-            <strong>${inv.roleName}</strong>
+            <strong>${escapeHtml(inv.roleName)}</strong>
             ${statusBadge}
           </div>
           <div class="btn-group" style="display:flex;gap:0.5rem;">
-            <button class="btn btn-success btn-sm" onclick="respondInvite('${inv.roleName}', 'accepted')">
+            <button type="button" class="btn btn-success btn-sm" onclick="respondInvite('${escapeHtml(inv.roleName)}', 'accepted')">
               Participar
             </button>
-            <button class="btn btn-outline btn-sm" onclick="respondInvite('${inv.roleName}', 'declined')">
+            <button type="button" class="btn btn-outline btn-sm" onclick="respondInvite('${escapeHtml(inv.roleName)}', 'declined')">
               Não Posso
             </button>
           </div>
@@ -670,7 +822,8 @@ window.respondInvite = function (roleName, newStatus) {
   if (!item) return;
 
   if (newStatus === "declined") {
-    const reason = prompt("Motivo da indisponibilidade (opcional):", item.reason || "Compromisso pessoal") || "";
+    const reason = prompt("Motivo da indisponibilidade (opcional):", item.reason || "Compromisso pessoal");
+    if (reason === null) return;
     item.reason = reason;
   } else {
     item.reason = "";
@@ -711,21 +864,21 @@ function renderScaleGrid() {
 
               return `
                 <div class="candidate-chip">
-                  <span>${statusIcon} <strong>${member.name}</strong></span>
-                  <span class="badge ${statusClass}">${statusText}</span>
+                  <span>${statusIcon} <strong>${escapeHtml(member.name)}</strong></span>
+                  <span class="badge ${statusClass}">${escapeHtml(statusText)}</span>
                 </div>
               `;
             })
             .join("");
 
     const manageBtn = isManager
-      ? `<button class="btn btn-outline btn-xs" onclick="openPreselectModal('${roleName}')">+ Liberar Músicos</button>`
+      ? `<button type="button" class="btn btn-outline btn-xs" onclick="openPreselectModal('${escapeHtml(roleName)}')">+ Liberar Músicos</button>`
       : "";
 
     return `
       <div class="role-box">
         <div class="role-box-header">
-          <strong>${roleName}</strong>
+          <strong>${escapeHtml(roleName)}</strong>
           ${manageBtn}
         </div>
         ${candidatesHtml}
@@ -735,7 +888,7 @@ function renderScaleGrid() {
 }
 
 /* ==========================================================================
-   8. MODAL DE PRÉ-SELEÇÃO DO MINISTRO (COM TEMPO SEM ESCALAR)
+   8. MODAL DE PRÉ-SELEÇÃO DO MINISTRO
    ========================================================================== */
 window.openPreselectModal = function (roleName) {
   modalTargetRole = roleName;
@@ -745,22 +898,25 @@ window.openPreselectModal = function (roleName) {
 
   document.getElementById("modal-preselect-title").textContent = `Liberar Integrantes — ${roleName}`;
 
-  const eligibleUsers = [...state.users].sort((a, b) => b.daysSinceLastService - a.daysSinceLastService);
+  const eligibleUsers = [...state.users]
+    .filter((u) => u.active !== false)
+    .sort((a, b) => (b.daysSinceLastService || 0) - (a.daysSinceLastService || 0));
 
   document.getElementById("modal-candidates-list").innerHTML = eligibleUsers
     .map((u) => {
-      const hasRole = u.functions.includes(roleName);
+      const funcs = u.functions || [];
+      const hasRole = funcs.includes(roleName);
       const checked = selectedIds.has(u.id) ? "checked" : "";
       return `
         <label class="candidate-option">
           <div>
-            <input type="checkbox" value="${u.id}" ${checked} />
-            <strong>${u.name}</strong>
+            <input type="checkbox" value="${escapeHtml(u.id)}" ${checked} />
+            <strong>${escapeHtml(u.name)}</strong>
             <div class="muted-text" style="font-size:0.78rem;">
-              ${hasRole ? "⭐ Função principal" : `Outras funções: ${u.functions.join(", ")}`}
+              ${hasRole ? "⭐ Função principal" : `Outras funções: ${escapeHtml(funcs.join(", "))}`}
             </div>
           </div>
-          <span class="badge">Há ${u.daysSinceLastService} dias</span>
+          <span class="badge">Há ${escapeHtml(u.daysSinceLastService)} dias</span>
         </label>
       `;
     })
@@ -801,7 +957,7 @@ function renderSetlist() {
     addBox.classList.remove("hidden");
     const selectAdd = document.getElementById("select-song-to-add");
     selectAdd.innerHTML = state.songs
-      .map((s) => `<option value="${s.id}">${s.title} (${s.defaultKey})</option>`)
+      .map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.title)} (${escapeHtml(s.defaultKey)})</option>`)
       .join("");
   } else {
     addBox.classList.add("hidden");
@@ -815,7 +971,7 @@ function renderSetlist() {
   document.getElementById("setlist-summary").textContent =
     `${culto.title} • ${culto.setlistSongIds.length} músicas • Duração total estimada: ${totalMin} min`;
 
-  const studiedList = state.studiedSongsByUser[user.id] || [];
+  const studiedList = (state.studiedSongsByUser && state.studiedSongsByUser[user.id]) || [];
 
   container.innerHTML = culto.setlistSongIds
     .map((songId, index) => {
@@ -825,9 +981,9 @@ function renderSetlist() {
 
       const reorderControls = isManager
         ? `
-          <button class="btn btn-outline btn-xs" onclick="moveSetlistSong(${index}, -1)" ${index === 0 ? "disabled" : ""} title="Subir na ordem">▲</button>
-          <button class="btn btn-outline btn-xs" onclick="moveSetlistSong(${index}, 1)" ${index === culto.setlistSongIds.length - 1 ? "disabled" : ""} title="Descer na ordem">▼</button>
-          <button class="btn btn-ghost btn-xs" onclick="removeSetlistSong(${index})" title="Remover do culto">🗑️</button>
+          <button type="button" class="btn btn-outline btn-xs" onclick="moveSetlistSong(${index}, -1)" ${index === 0 ? "disabled" : ""} title="Subir na ordem">▲</button>
+          <button type="button" class="btn btn-outline btn-xs" onclick="moveSetlistSong(${index}, 1)" ${index === culto.setlistSongIds.length - 1 ? "disabled" : ""} title="Descer na ordem">▼</button>
+          <button type="button" class="btn btn-ghost btn-xs" onclick="removeSetlistSong(${index})" title="Remover do culto">🗑️</button>
         `
         : "";
 
@@ -836,11 +992,11 @@ function renderSetlist() {
           <div class="setlist-left">
             <span class="order-number">${index + 1}</span>
             <div>
-              <strong>${song.title}</strong> <span class="muted-text">— ${song.artist}</span>
+              <strong>${escapeHtml(song.title)}</strong> <span class="muted-text">— ${escapeHtml(song.artist)}</span>
               <div style="margin-top:0.25rem;display:flex;gap:0.4rem;flex-wrap:wrap;">
-                <span class="badge">Tom: ${song.defaultKey}</span>
-                <span class="badge">${song.bpm} BPM</span>
-                <span class="badge">~${song.durationMin} min</span>
+                <span class="badge">Tom: ${escapeHtml(song.defaultKey)}</span>
+                <span class="badge">${escapeHtml(song.bpm)} BPM</span>
+                <span class="badge">~${escapeHtml(song.durationMin)} min</span>
                 ${isStudied ? `<span class="badge badge-success">✅ Estudada</span>` : ""}
               </div>
             </div>
@@ -848,7 +1004,7 @@ function renderSetlist() {
 
           <div class="setlist-actions">
             ${reorderControls}
-            <button class="btn btn-primary btn-sm" onclick="openSongViewer('${song.id}')">
+            <button type="button" class="btn btn-primary btn-sm" onclick="openSongViewer('${escapeHtml(song.id)}')">
               📖 Abrir Cifra / Letra
             </button>
           </div>
@@ -879,10 +1035,10 @@ window.removeSetlistSong = function (index) {
 };
 
 function detectDefaultTabForUser(user) {
-  const funcs = user.functions.join(" ").toLowerCase();
+  const funcs = (user.functions || []).join(" ").toLowerCase();
   if (funcs.includes("baixo")) return "baixo";
   if (funcs.includes("back")) return "back";
-  if (funcs.includes("violão") || funcs.includes("guitarra")) return "violao";
+  if (funcs.includes("violão") || funcs.includes("violao") || funcs.includes("guitarra")) return "violao";
   return "geral";
 }
 
@@ -925,7 +1081,7 @@ function renderSongViewer() {
   document.getElementById("viewer-role-tabs").innerHTML = roleTabs
     .map(
       (t) => `
-      <button class="role-view-tab ${activeRoleTab === t.id ? "active" : ""}" onclick="switchViewerRole('${t.id}')">
+      <button type="button" class="role-view-tab ${activeRoleTab === t.id ? "active" : ""}" onclick="switchViewerRole('${t.id}')">
         ${t.label}
       </button>
     `
@@ -937,7 +1093,7 @@ function renderSongViewer() {
     transposeSteps === 0 ? transposedKey : `${transposedKey} (${transposeSteps > 0 ? "+" : ""}${transposeSteps})`;
 
   const user = getCurrentUser();
-  const studiedList = state.studiedSongsByUser[user.id] || [];
+  const studiedList = (state.studiedSongsByUser && state.studiedSongsByUser[user.id]) || [];
   document.getElementById("chk-studied-song").checked = studiedList.includes(song.id);
 
   const arrangement = song.arrangements[activeRoleTab] || song.arrangements.geral;
@@ -947,24 +1103,23 @@ function renderSongViewer() {
       : arrangement.content;
 
   const formattedLines = transposedBody
-    .split("
-")
+    .split("\n")
     .map((line) => {
+      const safeLine = escapeHtml(line);
       if (line.trim().startsWith("[") && line.trim().endsWith("]")) {
-        return `<span class="section-tag">${line}</span>`;
+        return `<span class="section-tag">${safeLine}</span>`;
       }
       const isChordLine =
         (activeRoleTab === "violao" || activeRoleTab === "baixo") &&
         /^[A-G0-9#bmajminsusdimaugadd/|\s.()-]+$/.test(line.trim()) &&
         /[A-G]/.test(line);
-      return isChordLine ? `<span class="chord-line">${line}</span>` : line;
+      return isChordLine ? `<span class="chord-line">${safeLine}</span>` : safeLine;
     })
-    .join("
-");
+    .join("\n");
 
   const contentArea = document.getElementById("viewer-content-area");
   contentArea.style.fontSize = `${chordFontSize}px`;
-  contentArea.innerHTML = `<div class="role-note-banner">💡 <strong>Dica da Função:</strong> ${arrangement.note}</div>${formattedLines}`;
+  contentArea.innerHTML = `<div class="role-note-banner">💡 <strong>Dica da Função:</strong> ${escapeHtml(arrangement.note)}</div>${formattedLines}`;
 }
 
 window.switchViewerRole = function (roleTabId) {
@@ -973,7 +1128,7 @@ window.switchViewerRole = function (roleTabId) {
 };
 
 /* ==========================================================================
-   10. ROLAGEM AUTOMÁTICA OPCIONAL (AUTO-SCROLL)
+   10. ROLAGEM AUTOMÁTICA OPCIONAL
    ========================================================================== */
 function toggleAutoScroll() {
   if (autoScrollTimer) {
@@ -1009,11 +1164,11 @@ function stopAutoScroll() {
 }
 
 /* ==========================================================================
-   11. HISTÓRICO DE MÚSICAS JÁ CANTADAS & PAINEL ADMIN
+   11. HISTÓRICO & PAINEL ADMIN
    ========================================================================== */
 function renderHistoryTable(filterText = "") {
   const tbody = document.getElementById("history-table-body");
-  const term = filterText.toLowerCase();
+  const term = String(filterText || "").toLowerCase();
 
   const filtered = state.songs.filter(
     (s) => s.title.toLowerCase().includes(term) || s.defaultKey.toLowerCase().includes(term)
@@ -1028,11 +1183,11 @@ function renderHistoryTable(filterText = "") {
 
       return `
         <tr>
-          <td><strong>${s.title}</strong><br><small class="muted-text">${s.artist}</small></td>
-          <td><span class="badge">${s.defaultKey}</span></td>
-          <td>${s.lastSung}</td>
-          <td>${s.lastMinister}</td>
-          <td>${s.timesThisYear}x no ano</td>
+          <td><strong>${escapeHtml(s.title)}</strong><br><small class="muted-text">${escapeHtml(s.artist)}</small></td>
+          <td><span class="badge">${escapeHtml(s.defaultKey)}</span></td>
+          <td>${escapeHtml(s.lastSung)}</td>
+          <td>${escapeHtml(s.lastMinister)}</td>
+          <td>${escapeHtml(s.timesThisYear)}x no ano</td>
           <td>${freqBadge}</td>
         </tr>
       `;
@@ -1062,10 +1217,10 @@ function renderAdminPanel() {
       (u) => `
       <div class="user-admin-row">
         <div>
-          <strong>${u.name}</strong> <span class="badge">${roleLabels[u.role]}</span>
-          <div class="muted-text" style="font-size:0.8rem;">${u.email} • Funções: ${u.functions.join(", ")}</div>
+          <strong>${escapeHtml(u.name)}</strong> <span class="badge">${escapeHtml(roleLabels[u.role] || u.role)}</span>
+          <div class="muted-text" style="font-size:0.8rem;">${escapeHtml(u.email)} • Funções: ${escapeHtml((u.functions || []).join(", "))}</div>
         </div>
-        <span class="badge">Sem tocar há ${u.daysSinceLastService}d</span>
+        <span class="badge">Sem tocar há ${escapeHtml(u.daysSinceLastService || 0)}d</span>
       </div>
     `
     )
@@ -1073,24 +1228,58 @@ function renderAdminPanel() {
 }
 
 /* ==========================================================================
-   12. EVENT LISTENERS INICIAIS
+   12. INICIALIZAÇÃO
    ========================================================================== */
 document.addEventListener("DOMContentLoaded", () => {
   initThemeSelectors();
+  renderQuickLogin();
   renderApp();
 
-  document.getElementById("login-form").addEventListener("submit", (e) => {
+  loadUsersDatabase().then(() => {
+    renderQuickLogin();
+    renderApp();
+  });
+
+  const loginForm = document.getElementById("login-form");
+  const loginError = document.getElementById("login-error");
+
+  loginForm.addEventListener("submit", (e) => {
     e.preventDefault();
-    const email = document.getElementById("login-email").value.trim().toLowerCase();
-    const found = state.users.find((u) => u.email.toLowerCase() === email);
-    if (found) {
-      loginAs(found.id);
-    } else {
-      alert("Usuário não encontrado. Use um dos botões de acesso rápido abaixo!");
+    const email = document.getElementById("login-email").value;
+    const password = document.getElementById("login-password").value;
+    const result = authenticateUser(email, password);
+
+    if (!result.ok) {
+      loginError.textContent = result.message;
+      loginError.classList.remove("hidden");
+      return;
     }
+
+    loginError.classList.add("hidden");
+    stopAutoScroll();
+    renderApp();
   });
 
   document.getElementById("btn-logout").addEventListener("click", logout);
+
+  const oneClickBtn = document.getElementById("btn-one-click-admin");
+  if (oneClickBtn) {
+    oneClickBtn.addEventListener("click", () => {
+      const validUser =
+        (state.users || []).find(
+          (u) => u.active !== false && String(u.email || "").toLowerCase() === "admin@igreja.com"
+        ) || (state.users || []).find((u) => u.active !== false);
+
+      if (validUser) {
+        const emailInput = document.getElementById("login-email");
+        const passInput = document.getElementById("login-password");
+        if (emailInput) emailInput.value = validUser.email;
+        if (passInput) passInput.value = validUser.password;
+        loginAs(validUser.id);
+      }
+    });
+  }
+
 
   document.querySelectorAll(".nav-tab").forEach((tab) => {
     tab.addEventListener("click", () => {
@@ -1233,6 +1422,7 @@ document.addEventListener("DOMContentLoaded", () => {
       email,
       password: "123",
       role,
+      active: true,
       functions,
       daysSinceLastService: 30,
     });
@@ -1244,11 +1434,14 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btn-reset-demo").addEventListener("click", () => {
     if (confirm("Deseja restaurar os dados originais de demonstração?")) {
       localStorage.removeItem(STORAGE_KEY);
+      clearSession();
       state = loadState();
-      activeCultoId = state.cultos[0].id;
-      activeSongId = null;
-      applyTheme(state.theme);
-      renderApp();
+      loadUsersDatabase().then(() => {
+        activeCultoId = state.cultos[0].id;
+        activeSongId = null;
+        applyTheme(state.theme);
+        renderApp();
+      });
     }
   });
 });
